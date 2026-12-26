@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"openspec-stack skills dir: ${CLAUDE_PLUGIN_ROOT}/skills\"; cat \"${CLAUDE_PLUGIN_ROOT}/claude/routing.md\""
+          }
+        ]
+      }
+    ]
+  }
+}

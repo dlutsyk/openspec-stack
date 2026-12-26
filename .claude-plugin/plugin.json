@@ -1,0 +1,12 @@
+{
+  "name": "openspec-stack",
+  "displayName": "openspec-stack",
+  "version": "0.1.0",
+  "description": "OpenSpec workflow skills for omp and Claude Code, read on demand through one mode skill and playbooks. A vendored copy of the skills of Fission-AI/OpenSpec; NOTICE.md records the source.",
+  "author": {
+    "name": "Dmytro Lutsyk",
+    "url": "https://github.com/dlutsyk"
+  },
+  "license": "MIT",
+  "keywords": ["openspec", "spec-driven-development", "playbooks", "omp", "claude-code"]
+}

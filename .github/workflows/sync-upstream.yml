@@ -1,0 +1,71 @@
+name: Sync upstream
+
+# Copies skills/ from Fission-AI/OpenSpec with scripts/sync-upstream.mjs.
+# Opens or updates a pull request only when the copied skills change.
+# Merging the pull request moves .upstream-sha forward.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  UPSTREAM: Fission-AI/OpenSpec
+  BRANCH: sync-upstream
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sync the skills
+        id: sync
+        run: |
+          base=$(tr -d '[:space:]' < .upstream-sha)
+          git clone --depth 1 "https://github.com/$UPSTREAM" "$RUNNER_TEMP/upstream"
+          node scripts/sync-upstream.mjs "$RUNNER_TEMP/upstream"
+          node scripts/check.mjs
+          if [ -z "$(git status --porcelain -- skills)" ]; then
+            echo "Skills are up to date"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head=$(tr -d '[:space:]' < .upstream-sha)
+          {
+            echo "Upstream \`skills/\` changed since \`${base:0:7}\`."
+            echo
+            echo "[Full diff](https://github.com/$UPSTREAM/compare/$base...$head)"
+            echo
+            echo "### Changed files"
+            gh api "repos/$UPSTREAM/compare/$base...$head" | jq -r '
+              .files[] | select(.filename | startswith("skills/")) | "- `\(.filename)` (\(.status))"'
+            echo
+            echo "### Vendored copy"
+            echo '```'
+            git diff --stat -- skills
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "head=${head:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pull request
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add -A skills .upstream-sha
+          title="chore: sync upstream to ${{ steps.sync.outputs.head }}"
+          git commit -m "$title"
+          git push --force origin "$BRANCH"
+          if gh pr list --head "$BRANCH" --state open --json number --jq 'length' | grep -qx 1; then
+            gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
