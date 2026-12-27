@@ -34,6 +34,13 @@ Start a new session. To run a local clone instead, use `omp plugin link /path/to
 /plugin install openspec-stack@openspec-stack
 ```
 
+Or from the shell:
+
+```
+claude plugin marketplace add dlutsyk/openspec-stack
+claude plugin install openspec-stack@openspec-stack
+```
+
 Start a new session. You can start the router with `/openspec-stack:openspec-mode`.
 
 ## Update from upstream
